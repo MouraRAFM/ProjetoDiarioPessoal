@@ -71,3 +71,6 @@
 /home/ronaldo/ProjetoDiarioPessoal/obj/Debug/net10.0/compressed/wtmxez4rg0-{0}-mj8twpwe16-mj8twpwe16.gz
 /home/ronaldo/ProjetoDiarioPessoal/obj/Debug/net10.0/compressed/o6i4bifotm-{0}-o82rmg0afa-o82rmg0afa.gz
 /home/ronaldo/ProjetoDiarioPessoal/obj/Debug/net10.0/compressed/b8bsfaioiy-{0}-k6wprbfr50-k6wprbfr50.gz
+/home/ronaldo/ProjetoDiarioPessoal/bin/Debug/net10.0/Npgsql.dll
+/home/ronaldo/ProjetoDiarioPessoal/bin/Debug/net10.0/Npgsql.EntityFrameworkCore.PostgreSQL.dll
+/home/ronaldo/ProjetoDiarioPessoal/obj/Debug/net10.0/DiarioPessoal.sourcelink.json

@@ -11,9 +11,24 @@ using DiarioPessoal.Models;
 // Cria o construtor da aplicação web ASP.NET Core
 var builder = WebApplication.CreateBuilder(args);
 
-// Configura o Entity Framework Core para usar o arquivo SQLite "diario.db"
+// Lê a string de conexão da variável de ambiente "DATABASE_URL" (configurada no Render)
+var connectionStringNuvem = Environment.GetEnvironmentVariable("DATABASE_URL");
+
+// Configura o banco: usa PostgreSQL se estiver online no Render, ou SQLite se estiver no seu PC
 builder.Services.AddDbContext<DiarioDbContext>(options =>
-    options.UseSqlite("Data Source=diario.db"));
+{
+    if (!string.IsNullOrWhiteSpace(connectionStringNuvem))
+    {
+        // Conecta no banco PostgreSQL gratuito na nuvem (Neon)
+        options.UseNpgsql(connectionStringNuvem);
+    }
+    else
+    {
+        // Mantém o arquivo local SQLite quando você rodar no VS Code
+        options.UseSqlite("Data Source=diario.db");
+    }
+});
+
 // Registra o cliente HTTP para o C# poder consultar a API pública de ortografia
 builder.Services.AddHttpClient();
 
@@ -40,18 +55,18 @@ builder.Services.AddAuthorization();
 // Constrói a aplicação web
 var app = builder.Build();
 
-// Garante que o arquivo "diario.db" e as tabelas sejam criados automaticamente ao iniciar
+// Garante que as tabelas sejam criadas automaticamente no banco (SQLite ou PostgreSQL) ao iniciar
 using (var escopo = app.Services.CreateScope())
 {
     // Obtém o contexto do banco configurado acima
     var db = escopo.ServiceProvider.GetRequiredService<DiarioDbContext>();
-    // Cria o banco e as tabelas caso ainda não existam no disco
+    // Cria o banco e as tabelas caso ainda não existam
     db.Database.EnsureCreated();
 }
 
 // Permite abrir o "index.html" automaticamente ao acessar a raiz do site
 app.UseDefaultFiles();
-// Habilita o servidor a entregar HTML, CSS, JS e as fotos salvas dentro de "wwwroot"
+// Habilita o servidor a entregar HTML, CSS e JS de dentro de "wwwroot"
 app.UseStaticFiles();
 
 // Ativa a verificação de identidade (quem é o usuário) e permissão (o que ele pode acessar)
@@ -59,33 +74,25 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 // =========================================================================
-// FUNÇÃO AUXILIAR PARA SALVAR QUALQUER IMAGEM NA PASTA WWWROOT/UPLOADS
+// FUNÇÃO AUXILIAR PARA CONVERTER IMAGEM EM BASE64 (NÃO SOME NO SERVIDOR GRÁTIS)
 // =========================================================================
 async Task<string?> SalvarImagemAsync(IFormFile? arquivo)
 {
     // Se nenhum arquivo foi enviado ou estiver vazio, retorna nulo
     if (arquivo == null || arquivo.Length == 0) return null;
 
-    // Extrai a extensão original do arquivo (ex.: ".jpg", ".png")
-    var extensao = Path.GetExtension(arquivo.FileName);
-    // Gera um nome único usando GUID para evitar sobrescrever fotos existentes
-    var nomeUnico = $"{Guid.NewGuid()}{extensao}";
-    // Monta o caminho da pasta "wwwroot/uploads"
-    var pastaUploads = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads");
-    // Garante que a pasta exista no disco
-    Directory.CreateDirectory(pastaUploads);
+    // Cria um fluxo em memória para ler os bytes da imagem enviada
+    using var memoryStream = new MemoryStream();
+    await arquivo.CopyToAsync(memoryStream);
+    var bytesImagem = memoryStream.ToArray();
 
-    // Monta o caminho físico completo onde a imagem será gravada
-    var caminhoFisico = Path.Combine(pastaUploads, nomeUnico);
+    // Converte os bytes da imagem para texto Base64
+    var base64 = Convert.ToBase64String(bytesImagem);
+    // Identifica o tipo do arquivo (ex: image/jpeg, image/png)
+    var tipoConteudo = string.IsNullOrWhiteSpace(arquivo.ContentType) ? "image/jpeg" : arquivo.ContentType;
 
-    // Abre um fluxo de arquivo no disco e copia a imagem enviada para dentro dele
-    using (var stream = new FileStream(caminhoFisico, FileMode.Create))
-    {
-        await arquivo.CopyToAsync(stream);
-    }
-
-    // Retorna o caminho público relativo que o navegador usará na tag <img>
-    return $"/uploads/{nomeUnico}";
+    // Retorna no formato Data URL, que funciona direto no src="..." da tag <img> do HTML
+    return $"data:{tipoConteudo};base64,{base64}";
 }
 
 // =========================================================================
@@ -109,13 +116,13 @@ app.MapPost("/api/auth/registrar", async (HttpRequest request, DiarioDbContext d
         return Results.BadRequest(new { mensagem = "Preencha nome, e-mail, senha e palavra de segurança." });
     }
 
-    // Verifica se o e-mail já existe no banco SQLite
+    // Verifica se o e-mail já existe no banco de dados
     if (await db.Usuarios.AnyAsync(u => u.Email == email))
     {
         return Results.BadRequest(new { mensagem = "Este e-mail já está cadastrado." });
     }
 
-    // Salva a foto de perfil caso o usuário tenha escolhido uma imagem
+    // Converte a foto de perfil para Base64 caso o usuário tenha escolhido uma imagem
     var caminhoFotoPerfil = await SalvarImagemAsync(form.Files["fotoPerfil"]);
 
     // Cria o objeto Usuario e gera o Hash seguro da senha
@@ -128,7 +135,7 @@ app.MapPost("/api/auth/registrar", async (HttpRequest request, DiarioDbContext d
     };
     novoUsuario.SenhaHash = hasher.HashPassword(novoUsuario, senha);
 
-    // Grava o novo usuário no SQLite
+    // Grava o novo usuário no banco
     db.Usuarios.Add(novoUsuario);
     await db.SaveChangesAsync();
 
@@ -147,7 +154,7 @@ app.MapPost("/api/auth/recuperar-senha", async (DadosRecuperacao dados, DiarioDb
         return Results.BadRequest(new { mensagem = "Preencha o e-mail, a palavra de segurança e a nova senha." });
     }
 
-    // Busca o usuário pelo e-mail no banco SQLite
+    // Busca o usuário pelo e-mail no banco
     var usuario = await db.Usuarios.FirstOrDefaultAsync(u => u.Email == emailLimpo);
 
     // Verifica se o usuário existe e se a palavra de segurança confere
@@ -156,7 +163,7 @@ app.MapPost("/api/auth/recuperar-senha", async (DadosRecuperacao dados, DiarioDb
         return Results.BadRequest(new { mensagem = "E-mail ou palavra de segurança incorretos." });
     }
 
-    // Gera o novo Hash da nova senha e salva no SQLite
+    // Gera o novo Hash da nova senha e salva no banco
     usuario.SenhaHash = hasher.HashPassword(usuario, dados.NovaSenha);
     await db.SaveChangesAsync();
 
@@ -228,14 +235,7 @@ app.MapPost("/api/auth/foto-perfil", async (HttpRequest request, ClaimsPrincipal
         return Results.BadRequest(new { mensagem = "Selecione uma imagem válida." });
     }
 
-    // Apaga a foto de perfil antiga do disco se existia
-    if (!string.IsNullOrEmpty(usuario.FotoPerfil))
-    {
-        var antigoFisico = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", usuario.FotoPerfil.TrimStart('/'));
-        if (File.Exists(antigoFisico)) File.Delete(antigoFisico);
-    }
-
-// Atualiza o caminho da nova foto no banco SQLite
+// Atualiza a nova foto em Base64 direto no banco de dados
 usuario.FotoPerfil = novaFoto;
 await db.SaveChangesAsync();
 return Results.Ok(new { fotoPerfil = usuario.FotoPerfil });
@@ -271,15 +271,15 @@ if (string.IsNullOrWhiteSpace(titulo) || string.IsNullOrWhiteSpace(texto))
 {
 return Results.BadRequest(new { mensagem = "Título e descrição do dia são obrigatórios." });
 }
-// Salva a foto do dia na pasta wwwroot/uploads se enviada
+// Converte a foto do dia em Base64 se enviada
 var caminhoFoto = await SalvarImagemAsync(form.Files["foto"]);
-// Cria o registro vinculado ao usuário logado
+// Cria o registro vinculado ao usuário logado (usando UtcNow exigido pelo PostgreSQL)
 var novoRegistro = new RegistroDiario
 {
 Titulo = titulo,
 Texto = texto,
 CaminhoFoto = caminhoFoto,
-DataCriacao = DateTime.Now,
+DataCriacao = DateTime.UtcNow,
 UsuarioId = usuarioId
 };
 db.Registros.Add(novoRegistro);
@@ -292,12 +292,7 @@ app.MapDelete("/api/diario/{id:int}", async (int id, ClaimsPrincipal user, Diari
 var usuarioId = int.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!);
 var registro = await db.Registros.FirstOrDefaultAsync(r => r.Id == id && r.UsuarioId == usuarioId);
 if (registro == null) return Results.NotFound();
-// Apaga a foto do disco se existir
-if (!string.IsNullOrEmpty(registro.CaminhoFoto))
-{
-var caminhoFisico = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", registro.CaminhoFoto.TrimStart('/'));
-if (File.Exists(caminhoFisico)) File.Delete(caminhoFisico);
-}
+// Remove o registro (e a imagem que está salva nele) do banco
 db.Registros.Remove(registro);
 await db.SaveChangesAsync();
 return Results.NoContent();
@@ -305,11 +300,15 @@ return Results.NoContent();
 // =========================================================================
 // ROTA DO CORRETOR ORTOGRÁFICO (PROXY C# -> LANGUAGETOOL PT-BR)
 // =========================================================================
+// =========================================================================
+// ROTA DO CORRETOR ORTOGRÁFICO (PROXY C# -> LANGUAGETOOL PT-BR)
+// =========================================================================
 app.MapPost("/api/corrigir", async (DadosCorrecao dados, IHttpClientFactory httpClientFactory) =>
 {
     if (string.IsNullOrWhiteSpace(dados.Texto))
     {
-        return Results.Ok(new { matches = Array.Empty<object>() });
+        // Retorna um array vazio usando colchetes (sintaxe moderna do C# 12/13/14)
+        return Results.Ok(new { matches = new object[0] });
     }
 
     // Cria o cliente HTTP e define o cabeçalho User-Agent
@@ -333,6 +332,14 @@ app.MapPost("/api/corrigir", async (DadosCorrecao dados, IHttpClientFactory http
 
     return Results.Content(jsonResposta, "application/json", System.Text.Encoding.UTF8, (int)resposta.StatusCode);
 }).RequireAuthorization();
+
+// Configura a porta dinâmica exigida pelo Render (se não houver, usa a porta padrão localmente)
+var porta = Environment.GetEnvironmentVariable("PORT");
+if (!string.IsNullOrWhiteSpace(porta))
+{
+    // Escuta em todas as interfaces de rede na porta fornecida pela hospedagem
+    app.Urls.Add($"http://0.0.0:{porta}");
+}
 
 // Inicia o servidor web ASP.NET Core
 app.Run();
