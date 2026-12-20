@@ -1,0 +1,176 @@
+<!-- Declara que este documento segue o padrão moderno HTML5 -->
+<!DOCTYPE html>
+<!-- Abre o documento HTML e define o idioma como Português do Brasil -->
+<html lang="pt-BR">
+<head>
+  <!-- Garante suporte completo a acentos e caracteres especiais (ç, ã, é) -->
+  <meta charset="UTF-8">
+  <!-- Ajusta o layout para telas de celulares, tablets e computadores -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Define o título que aparece na aba do navegador -->
+  <title>Meu Diário Pessoal — Memórias Flutuantes</title>
+  <!-- Conecta o arquivo de estilos CSS responsável pelo visual e pelos balões -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Contêiner principal que centraliza todo o conteúdo na tela -->
+  <main class="container">
+    <!-- Cabeçalho superior da aplicação -->
+    <header>
+      <h1>Meu Diário Pessoal</h1>
+      <p>Guarde suas histórias e fotos em balões de memória privados.</p>
+    </header>
+
+    <!-- =============================================================== -->
+    <!-- TELA 1: LOGIN, CADASTRO COM FOTO E RECUPERAÇÃO DE SENHA         -->
+    <!-- =============================================================== -->
+    <section id="tela-auth" class="card-painel">
+      <!-- Barra com 3 abas para alternar entre Entrar, Criar Conta e Esqueci a Senha -->
+      <div class="abas-auth">
+        <button type="button" id="btn-aba-login" class="aba ativa">Entrar</button>
+        <button type="button" id="btn-aba-cadastro" class="aba">Criar Conta</button>
+        <button type="button" id="btn-aba-recuperar" class="aba">Esqueci a Senha</button>
+      </div>
+
+      <!-- Formulário de Login (começa visível por padrão) -->
+      <form id="form-login" class="form-coluna">
+        <label for="login-email">E-mail:</label>
+        <input type="email" id="login-email" placeholder="seu@email.com" required>
+
+        <label for="login-senha">Senha:</label>
+        <input type="password" id="login-senha" placeholder="Digite sua senha" required>
+
+        <button type="submit" class="btn-primario">Entrar no Meu Diário</button>
+      </form>
+
+      <!-- Formulário de Cadastro (começa escondido pela classe "oculto") -->
+      <form id="form-cadastro" class="form-coluna oculto">
+        <!-- Caixa com a pré-visualização circular da foto de perfil no cadastro -->
+        <div class="avatar-upload-box">
+          <img id="preview-avatar-cad" src="https://ui-avatars.com" alt="Prévia do perfil">
+          <div>
+            <label for="cad-foto">Foto de Perfil (opcional):</label>
+            <input type="file" id="cad-foto" name="fotoPerfil" accept="image/*">
+          </div>
+        </div>
+
+        <label for="cad-nome">Seu Nome:</label>
+        <input type="text" id="cad-nome" name="nome" placeholder="Ex.: Ronaldo" required>
+
+        <label for="cad-email">E-mail:</label>
+        <input type="email" id="cad-email" name="email" placeholder="seu@email.com" required>
+
+        <label for="cad-senha">Crie uma Senha:</label>
+        <input type="password" id="cad-senha" name="senha" placeholder="Digite sua senha" required>
+
+        <!-- Palavra-chave usada caso o usuário precise redefinir a senha no futuro -->
+        <label for="cad-palavra">Palavra de Segurança (para recuperar senha):</label>
+        <input type="text" id="cad-palavra" name="palavraSeguranca" placeholder="Ex.: Nome do meu primeiro pet ou cidade natal" required>
+
+        <button type="submit" class="btn-primario">Cadastrar Conta</button>
+      </form>
+
+      <!-- Formulário de Recuperação de Senha (começa escondido pela classe "oculto") -->
+      <form id="form-recuperar" class="form-coluna oculto">
+        <label for="rec-email">E-mail cadastrado:</label>
+        <input type="email" id="rec-email" placeholder="seu@email.com" required>
+
+        <label for="rec-palavra">Palavra de Segurança cadastrada:</label>
+        <input type="text" id="rec-palavra" placeholder="Digite a palavra que você escolheu no cadastro" required>
+
+        <label for="rec-nova-senha">Nova Senha:</label>
+        <input type="password" id="rec-nova-senha" placeholder="Digite sua nova senha" required>
+
+        <button type="submit" class="btn-primario">Redefinir Senha</button>
+      </form>
+
+      <!-- Parágrafo onde aparecem avisos de erro ou sucesso na tela de acesso -->
+      <p id="status-auth" class="status"></p>
+    </section>
+
+    <!-- =============================================================== -->
+    <!-- TELA 2: ÁREA PRIVADA DO DIÁRIO (Visível apenas após o login)    -->
+    <!-- =============================================================== -->
+    <section id="tela-diario" class="oculto">
+      <!-- Barra superior escura exibindo o avatar clicável, nome do usuário e botão Sair -->
+      <div class="barra-perfil">
+        <div class="perfil-info">
+          <!-- Ao clicar na foto de perfil, abre o seletor para trocar a imagem a qualquer momento -->
+          <label for="input-trocar-foto" class="avatar-clicavel" title="Clique para alterar sua foto de perfil">
+            <img id="img-perfil-usuario" src="" alt="Foto de perfil">
+            <span class="badge-camera">📷</span>
+          </label>
+          <!-- Input de arquivo escondido ligado ao rótulo da foto acima -->
+          <input type="file" id="input-trocar-foto" accept="image/*" class="oculto">
+          <div>
+            <span class="boas-vindas">Diário privado de</span>
+            <h2 id="nome-usuario-logado">Usuário</h2>
+          </div>
+        </div>
+        <button type="button" id="btn-sair" class="btn-sair">Sair</button>
+      </div>
+
+            <!-- Formulário para criar novo registro com Corretor Ortográfico e Pré-visualização -->
+      <form id="form-diario" class="card-painel form-coluna">
+        <h3>Escrever Nova Memória</h3>
+
+        <label for="titulo">Título do momento:</label>
+        <!-- spellcheck="true" ativa o corretor nativo do navegador enquanto você digita -->
+        <input type="text" id="titulo" name="titulo" spellcheck="true" lang="pt-BR" placeholder="Ex.: Tarde incrível no parque" required>
+
+        <label for="texto">Como foi o seu dia?</label>
+        <!-- spellcheck="true" sublinha palavras erradas em tempo real no campo de texto -->
+        <textarea id="texto" name="texto" rows="4" spellcheck="true" lang="pt-BR" placeholder="Conte os detalhes do seu dia..." required></textarea>
+
+        <!-- Barra com botão para acionar a revisão automática de vocabulário -->
+        <div class="barra-corretor">
+          <button type="button" id="btn-corrigir" class="btn-corretor">Verificar Ortografia</button>
+          <span id="status-corretor" class="texto-ajuda">Revise acentos e palavras antes de salvar</span>
+        </div>
+
+        <!-- Caixa onde aparecem os erros encontrados e os botões de sugestão -->
+        <div id="painel-sugestoes" class="painel-sugestoes oculto"></div>
+
+        <label for="foto">Anexar foto (opcional):</label>
+        <input type="file" id="foto" name="foto" accept="image/*">
+
+        <!-- Caixa que aparece automaticamente quando o usuário seleciona uma foto antes de salvar -->
+        <div id="caixa-preview" class="preview-container oculto">
+          <span class="preview-tag">Pré-visualização da foto:</span>
+          <img id="img-preview" src="" alt="Pré-visualização">
+          <button type="button" id="btn-remover-preview" class="btn-secundario">Remover foto selecionada</button>
+        </div>
+
+        <button type="submit" class="btn-primario">Salvar no Diário</button>
+      </form>
+
+
+      <!-- Mensagem de feedback ao salvar ou atualizar foto -->
+      <p id="status" class="status"></p>
+
+      <!-- Barra de filtro por data e contador total de memórias -->
+      <div class="barra-filtro">
+        <div class="filtro-grupo">
+          <label for="filtro-data">📅 Filtrar por dia:</label>
+          <input type="date" id="filtro-data">
+          <button type="button" id="btn-limpar-filtro" class="btn-secundario">Ver Todos</button>
+        </div>
+        <span id="contador-baloes" class="contador-tag">0 memórias</span>
+      </div>
+
+      <!-- Palco central com as setas de rolagem (◀ ▶) e o balão flutuante da memória atual -->
+      <div class="palco-baloes">
+        <button type="button" id="btn-anterior" class="seta-nav" title="Memória anterior">◀</button>
+
+        <!-- Contêiner onde o JavaScript insere dinamicamente o balão flutuante -->
+        <div id="container-balao" class="balao-wrapper"></div>
+
+        <button type="button" id="btn-proximo" class="seta-nav" title="Próxima memória">▶</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Carrega o script JavaScript com toda a lógica da tela -->
+  <script src="app.js"></script>
+</body>
+</html>

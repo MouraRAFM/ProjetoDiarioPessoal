@@ -1,0 +1,17 @@
+# Inicializa o repositório Git local (pule se já tiver iniciado)
+git init
+
+# Adiciona todos os arquivos permitidos pelo .gitignore
+git add .
+
+# Cria o commit inicial com a versão completa do projeto
+git commit -m "Adiciona projeto Diario Pessoal Full-Stack com C#, SQLite e autenticacao"
+
+# Define a branch principal como main
+git branch -M main
+
+# Conecta ao seu repositório criado no GitHub (troque a URL se o nome do repo for diferente)
+git remote add origin https://github.com
+
+# Envia os arquivos para o GitHub
+git push -u origin main
