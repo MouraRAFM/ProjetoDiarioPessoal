@@ -1,5 +1,4 @@
-FROM https://microsoft.com AS build
-WORKDIR /src
+FROM https://microsoft.com /src
 
 COPY ["DiarioPessoal.csproj", "./"]
 RUN dotnet restore "DiarioPessoal.csproj"
