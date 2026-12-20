@@ -1,40 +1,87 @@
-Diário Pessoal Full-Stack (C# + SQLite)
+# 📔 Diário Pessoal — Aplicação Web Fullstack (.NET 10)
 
-Aplicação web Full-Stack de um Diário Pessoal Privado com autenticação multiusuário, persistência em banco de dados relacional SQLite, upload de imagens com pré-visualização instantânea e corretor ortográfico integrado.
+Aplicação web completa para registro pessoal de memórias, pensamentos e momentos com suporte a múltiplos usuários, anexo de fotos, filtro por calendário e corretor ortográfico integrado em português (`pt-BR`).
 
-Funcionalidades Principais
+🔗 **Acesse o projeto online:** [https://onrender.com](https://onrender.com)  
+*(Nota: Por estar hospedado em plano gratuito, o servidor hiberna após 15 minutos de inatividade e leva cerca de 30 a 50 segundos para iniciar no primeiro acesso).*
 
-• Autenticação e Segurança: Cadastro de usuários com foto de perfil, login com sessão protegida por Cookies, criptografia de senhas via IPasswordHasher e redefinição de senha por palavra de segurança.
-• Privacidade por Perfil: Isolamento total dos dados no banco SQLite (UsuarioId), garantindo que cada usuário visualize e gerencie apenas suas próprias memórias.
-• Gestão de Memórias e Fotos: Criação de registros com título, texto descritivo e upload de fotos (multipart/form-data) com pré-visualização antes do envio e exclusão segura.
-• Navegação Interativa: Exibição dos registros em balões flutuantes com setas de navegação (◀ / ▶) e filtro por data específica no calendário.
-• Corretor de Vocabulário (pt-BR): Revisão ortográfica e gramatical integrada via backend C# consumindo a API do LanguageTool, com sugestões aplicáveis em um clique.
+---
 
-Tecnologias Utilizadas
+## 🚀 Funcionalidades
 
-• Backend: C# / .NET 10 (ASP.NET Core Minimal APIs), Entity Framework Core, SQLite e Cookie Authentication.
-• Frontend: HTML5 semântico, CSS3 (animações, layout responsivo e pré-visualização) e JavaScript (ES6+ com Fetch API e FormData).
+- **Autenticação e Segurança:** Cadastro de usuários, login com sessão persistente via **Cookies criptografados**, hash seguro de senhas (`PasswordHasher`) e recuperação de senha por palavra de segurança.
+- **Perfil Personalizável:** Upload e atualização de foto de perfil a qualquer momento.
+- **Gestão de Registros (CRUD):** Criação, visualização e exclusão de anotações privadas isoladas por usuário.
+- **Upload de Fotos Persistentes:** Suporte a imagens nos registros e no perfil, convertidas em **Base64** para armazenamento direto no banco de dados sem perda entre reinicializações do servidor.
+- **Filtro por Data:** Pesquisa rápida de registros por dia específico através de calendário.
+- **Corretor Ortográfico Integrado:** Proxy no back-end em C# conectado à API pública do **LanguageTool** para revisão gramatical e ortográfica em português (`pt-BR`).
 
-Estrutura do Projeto
+---
 
-Mostrar código
-Baixar SVG do diagrama
+## 🛠️ Tecnologias Utilizadas
 
-Pré-requisitos
+### Back-end & Banco de Dados
+- **C# / ASP.NET Core 10** (Minimal APIs)
+- **Entity Framework Core 10**
+- **PostgreSQL** (hospedado gratuitamente na nuvem via **Neon**)
+- **SQLite** (fallback automático para desenvolvimento local offline)
 
-• .NET SDK (versão 10.0 ou superior) instalado na máquina.
-• Visual Studio Code (opcional, recomendado para edição e terminal integrado).
+### Front-end
+- **HTML5**, **CSS3** (layout responsivo) e **JavaScript Vanilla** (`fetch API`, `FormData`)
 
-Como Executar Localmente
+### Infraestrutura & Deploy
+- **Docker** (Multi-stage build com SDK e Runtime oficial .NET 10)
+- **Render** (Hospedagem gratuita com Deploy Contínuo integrado ao GitHub)
 
-1. Clone este repositório:bash
-git clone https://github.com/MouraRAFM/ProjetoDiarioPessoal.git
-Use o código com cuidado.
-2. Acesse a pasta do projeto:bash
-cd ProjetoDiarioPessoal
-Use o código com cuidado.
-3. Inicie o servidor ASP.NET Core (o arquivo diario.db será criado automaticamente na primeira execução):bash
-dotnet run
-Use o código com cuidado.
-4. Acesse no navegador o endereço exibido no terminal (ex.: http://localhost:5000).
-5. Clique em Criar Conta, cadastre seu perfil e comece a registrar suas memórias!
+---
+
+## 📂 Estrutura do Projeto
+
+```text
+ProjetoDiarioPessoal/
+├── Data/
+│   └── DiarioDbContext.cs       # Contexto do Entity Framework Core (mapeamento das tabelas)
+├── Models/
+│   ├── Usuario.cs               # Entidade de usuário (dados cadastrais, hash de senha e avatar)
+│   └── RegistroDiario.cs        # Entidade de registro do diário (título, texto, foto e data UTC)
+├── wwwroot/                     # Arquivos estáticos do Front-end servidos pelo ASP.NET Core
+│   ├── index.html               # Estrutura da interface (telas de acesso e painel do diário)
+│   ├── style.css                # Estilização visual e responsividade
+│   └── app.js                   # Lógica de interface, consumo da API REST e corretor
+├── Dockerfile                   # Configuração de build e execução em container Linux
+├── DiarioPessoal.csproj         # Dependências e configuração do projeto .NET 10
+├── Program.cs                   # Configuração do servidor, autenticação, rotas API e banco híbrido
+└── README.md                    # Documentação do repositório
+```
+
+---
+
+## 💻 Como Rodar Localmente
+
+### Pré-requisitos
+- [.NET 10 SDK](https://microsoft.com) instalado na máquina.
+
+### Passo a passo
+1. **Clone o repositório:**
+   ```bash
+   git clone https://github.com
+   cd ProjetoDiarioPessoal
+   ```
+
+2. **Execute a aplicação:**
+   ```bash
+   dotnet run
+   ```
+   *(Ao rodar localmente sem a variável `DATABASE_URL`, o sistema cria automaticamente o arquivo `diario.db` em SQLite).*
+
+3. **Acesse no navegador:**
+   Abra `http://localhost:5000` (ou a porta exibida no terminal).
+
+---
+
+## ☁️ Arquitetura de Deploy na Nuvem
+
+O projeto utiliza uma configuração híbrida no `Program.cs`:
+- **Localmente:** Conecta ao banco **SQLite** (`diario.db`).
+- **Em Produção (Render):** Lê a variável de ambiente `DATABASE_URL` e conecta automaticamente ao **PostgreSQL (Neon)**.
+- **CI/CD:** Todo `git push` enviado para a branch `main` aciona o rebuild automático do contêiner Docker no Render.
